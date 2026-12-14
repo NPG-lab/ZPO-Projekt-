@@ -1,0 +1,9 @@
+# Skompilowane pliki
+build/
+*.o
+*.obj
+*.exe
+roguelike
+
+# VS Code
+.vscode/
