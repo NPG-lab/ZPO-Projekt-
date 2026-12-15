@@ -50,6 +50,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ github.ref_name }}
         run: |
-          gh release create $env:VERSION "roguelike-$env:VERSION-windows.zip" `
-            --title "Roguelike $env:VERSION" `
-            --generate-notes
+          $ErrorActionPreference = 'Continue'
+          $zip = "roguelike-$env:VERSION-windows.zip"
+
+          # Jeśli wydanie dla tego tagu już istnieje (np. utworzone w przeglądarce
+          # razem z tagiem), dołącz do niego paczkę zbudowaną przez pipeline.
+          gh release view $env:VERSION 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:VERSION $zip --clobber
+          } else {
+            gh release create $env:VERSION $zip `
+              --title "Roguelike $env:VERSION" `
+              --generate-notes
+          }
