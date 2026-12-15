@@ -1,0 +1,55 @@
+name: Release
+
+# Uruchamia się WYŁĄCZNIE po wypchnięciu tagu w formacie vX.Y.Z (np. v0.1.0).
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write   # potrzebne do utworzenia wydania (GitHub Release)
+    steps:
+      - name: Pobierz kod
+        uses: actions/checkout@v4
+
+      - name: Zainstaluj MSYS2 (g++, CMake, Ninja)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+
+      - name: Zbuduj grę i uruchom testy
+        shell: msys2 {0}
+        run: |
+          # -static: program nie wymaga bibliotek MSYS2, działa na czystym Windowsie
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXE_LINKER_FLAGS="-static"
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+
+      - name: Spakuj program
+        shell: pwsh
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          $dir = "roguelike-$env:VERSION-windows"
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          Copy-Item build/roguelike.exe $dir/
+          Copy-Item README.md $dir/
+          Compress-Archive -Path $dir -DestinationPath "$dir.zip"
+
+      - name: Opublikuj wydanie
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          gh release create $env:VERSION "roguelike-$env:VERSION-windows.zip" `
+            --title "Roguelike $env:VERSION" `
+            --generate-notes
