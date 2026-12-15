@@ -139,18 +139,30 @@ Plik `.github/workflows/release.yml` uruchamia się **wyłącznie** po wypchnię
 1. buduje grę na runnerze `windows-latest` (MSYS2 UCRT64, tryb Release, linkowanie statyczne, więc program nie wymaga żadnych bibliotek MSYS2),
 2. uruchamia testy jednostkowe (wydanie nie powstanie, jeśli któryś test nie przejdzie),
 3. pakuje program do archiwum `roguelike-vX.Y.Z-windows.zip` (zawiera `roguelike.exe` i `README.md`),
-4. publikuje archiwum jako wydanie w **GitHub Releases** (z automatycznie wygenerowanymi notatkami).
+4. publikuje archiwum w **GitHub Releases**: tworzy wydanie z automatycznymi notatkami albo, jeśli wydanie dla tagu już istnieje (utworzone w przeglądarce), dołącza do niego paczkę.
 
 ### Jak utworzyć wydanie
 
-Najpierw upewnij się, że ostatni commit na `main` ma zielony pipeline testowy, a potem:
+Najpierw upewnij się, że ostatni commit na `main` ma zielony pipeline testowy. Wydanie możesz utworzyć na dwa sposoby.
+
+**W przeglądarce (GitHub):**
+
+1. Na stronie repozytorium wejdź w **Releases** (prawa kolumna) i kliknij **Draft a new release** (lub **Create a new release**).
+2. Kliknij **Choose a tag**, wpisz numer wersji, np. `v0.1.0`, i wybierz **Create new tag: v0.1.0 on publish**. Gałąź docelowa (*Target*) to `main`.
+3. Wpisz tytuł, np. `Roguelike v0.1.0`, i kliknij **Publish release**.
+4. Publikacja tworzy tag, a tag uruchamia pipeline wydania. Po 2–3 minutach pipeline dołącza do wydania paczkę `roguelike-v0.1.0-windows.zip`. Postęp widać w zakładce **Actions**.
+
+**W terminalu:**
 
 ```powershell
+git pull
 git tag v0.1.0
 git push origin v0.1.0
 ```
 
-Po około 2–3 minutach wydanie pojawi się w zakładce **Releases** (strona główna repozytorium, prawa kolumna). Kolejne wydania tworzysz tak samo, zmieniając numer (`v0.2.0`, `v1.0.0`). Każdy tag wskazuje na commit, na którym go utworzono, więc przed kolejnym tagiem wprowadź i wypchnij zmiany w kodzie.
+W tym wariancie pipeline sam tworzy wydanie z notatkami i paczką.
+
+Kolejne wydania tworzysz tak samo, zmieniając numer (`v0.2.0`, `v1.0.0`). Każdy tag wskazuje na commit, na którym go utworzono, więc przed kolejnym tagiem wprowadź i wypchnij zmiany w kodzie.
 
 ### Jak uruchomić pobraną paczkę
 
