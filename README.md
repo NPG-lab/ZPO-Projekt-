@@ -17,6 +17,8 @@ Poziom: 1   Kroki: 0
 #####################
 ```
 
+**Platforma docelowa wydań:** Windows 10/11 (x64). Kod działa także na Linuksie i macOS (budowanie ze źródeł), ale gotowe paczki z [wydań](../../releases) są budowane dla Windowsa.
+
 ## Funkcje
 
 - losowy labirynt generowany algorytmem *recursive backtracker* (DFS z cofaniem)
@@ -130,6 +132,32 @@ Znaczek statusu do wklejenia na górę README (podmień `UŻYTKOWNIK/REPOZYTORIU
 ![CI](https://github.com/UŻYTKOWNIK/REPOZYTORIUM/actions/workflows/ci.yml/badge.svg)
 ```
 
+## Wydania (pipeline wydania)
+
+Plik `.github/workflows/release.yml` uruchamia się **wyłącznie** po wypchnięciu tagu w formacie `vX.Y.Z` ([wersjonowanie semantyczne](https://semver.org/lang/pl/)), np. `v0.1.0`. Nie reaguje na zwykłe commity ani gałęzie. Pipeline:
+
+1. buduje grę na runnerze `windows-latest` (MSYS2 UCRT64, tryb Release, linkowanie statyczne, więc program nie wymaga żadnych bibliotek MSYS2),
+2. uruchamia testy jednostkowe (wydanie nie powstanie, jeśli któryś test nie przejdzie),
+3. pakuje program do archiwum `roguelike-vX.Y.Z-windows.zip` (zawiera `roguelike.exe` i `README.md`),
+4. publikuje archiwum jako wydanie w **GitHub Releases** (z automatycznie wygenerowanymi notatkami).
+
+### Jak utworzyć wydanie
+
+Najpierw upewnij się, że ostatni commit na `main` ma zielony pipeline testowy, a potem:
+
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+Po około 2–3 minutach wydanie pojawi się w zakładce **Releases** (strona główna repozytorium, prawa kolumna). Kolejne wydania tworzysz tak samo, zmieniając numer (`v0.2.0`, `v1.0.0`). Każdy tag wskazuje na commit, na którym go utworzono, więc przed kolejnym tagiem wprowadź i wypchnij zmiany w kodzie.
+
+### Jak uruchomić pobraną paczkę
+
+1. Pobierz `roguelike-vX.Y.Z-windows.zip` z zakładki **Releases** i rozpakuj.
+2. Otwórz **PowerShell** lub **Windows Terminal** w rozpakowanym folderze (nie klikaj dwukrotnie pliku `.exe`, bo okno zamknie się po zakończeniu gry).
+3. Uruchom: `.\roguelike.exe`
+
 ## Struktura projektu
 
 ```
@@ -160,7 +188,9 @@ Znaczek statusu do wklejenia na górę README (podmień `UŻYTKOWNIK/REPOZYTORIU
 │   ├── test_maze_generator.cpp
 │   ├── test_player.cpp
 │   └── test_position.cpp
-├── .github/workflows/ci.yml       # pipeline CI
+├── .github/workflows/
+│   ├── ci.yml                     # pipeline testowy (push do main)
+│   └── release.yml                # pipeline wydania (tagi vX.Y.Z)
 ├── CMakeLists.txt
 ├── CMakePresets.json
 └── README.md
@@ -216,6 +246,7 @@ Przy tworzeniu projektu korzystano z asystenta AI. Poniższa tabela opisuje, kt�
 | `test/*.cpp` (70 testów) | Claude | wygenerowane testy jednostkowe w GoogleTest dla klas domenowych; zweryfikowano uruchomieniem całego zestawu (wszystkie przechodzą) oraz kontrolnym wprowadzeniem błędów do kodu (zły indeks planszy, liczenie nieudanych kroków, brak walidacji), po których testy zgłaszały niepowodzenia |
 | `CMakeLists.txt`, `CMakePresets.json` | Claude | wygenerowana konfiguracja budowania i pobierania GoogleTest; zweryfikowano uruchomieniem `cmake --workflow --preset test` |
 | `.github/workflows/ci.yml` | Claude | wygenerowany pipeline CI uruchamiający testy dla gałęzi `main`; korzysta z tego samego polecenia, które zweryfikowano lokalnie |
+| `.github/workflows/release.yml` | Claude | wygenerowany pipeline wydania (tag `vX.Y.Z` → budowanie dla Windowsa, testy, paczka `.zip` z wersją w nazwie, publikacja w GitHub Releases); składnię sprawdzono parserem YAML, kod zbudowano z tymi samymi flagami (Release, `-static`) i uruchomiono testy na Linuksie, a wersję dla Windowsa skompilowano kompilatorem MinGW |
 | `README.md`, `.gitignore` | Claude | wygenerowana dokumentacja i lista ignorowanych plików; polecenia z README sprawdzono, uruchamiając je po kolei |
 
 ## Licencja
